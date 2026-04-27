@@ -1,0 +1,6 @@
+sessions/
+config.py
+__pycache__/
+*.pyc
+cards_web/
+*.bat

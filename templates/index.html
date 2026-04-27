@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>МАК-Сессия</title>
+<style>
+:root {
+  --bg: #1a1a2e; --surface: #16213e; --card-back: #0f3460;
+  --accent: #e94560; --accent2: #533483; --text: #eaeaea;
+  --muted: #8892a0; --gold: #f5c842; --r: 12px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+/* ── SCREEN ── */
+.scr { display: none; }
+
+/* ── START ── */
+#s-start { display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 24px; }
+.box { background: var(--surface); border-radius: 20px; padding: 48px 40px; max-width: 480px; width: 100%; box-shadow: 0 24px 60px rgba(0,0,0,.5); text-align: center; }
+.box h1 { font-size: 2rem; font-weight: 700; margin-bottom: 8px; background: linear-gradient(135deg,var(--accent),var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+.box p { color: var(--muted); margin-bottom: 32px; font-size: .95rem; line-height: 1.6; }
+.fg { margin-bottom: 18px; text-align: left; }
+.fg label { display: block; margin-bottom: 5px; font-size: .8rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.fg input, .fg textarea { width: 100%; background: var(--bg); border: 1px solid #2a2a4a; border-radius: var(--r); color: var(--text); padding: 12px 14px; font-size: .95rem; outline: none; transition: border-color .2s; font-family: inherit; }
+.fg input:focus, .fg textarea:focus { border-color: var(--accent); }
+.fg textarea { resize: vertical; min-height: 80px; }
+
+/* ── BUTTONS ── */
+.btn { background: linear-gradient(135deg,var(--accent),var(--accent2)); color: #fff; border: none; border-radius: var(--r); padding: 14px 28px; font-size: 1rem; font-weight: 600; cursor: pointer; width: 100%; transition: opacity .2s, transform .1s; }
+.btn:hover { opacity: .9; transform: translateY(-1px); }
+.btn.sec { background: var(--bg); border: 1px solid #2a2a4a; margin-top: 10px; }
+.btn.sec:hover { border-color: var(--accent); }
+.btn.sm { padding: 8px 18px; font-size: .85rem; width: auto; }
+.btn:disabled { opacity: .4; cursor: default; transform: none; }
+
+/* ── PICK SCREEN ── */
+#s-pick { display: none; flex-direction: column; min-height: 100vh; }
+.pick-header { background: var(--surface); padding: 20px 24px; border-bottom: 1px solid #2a2a4a; text-align: center; }
+.pick-header h2 { font-size: 1.2rem; margin-bottom: 6px; }
+.pick-header p { color: var(--muted); font-size: .9rem; }
+.pick-area { flex: 1; padding: 20px; }
+.cbar { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+.cbar label { font-size: .85rem; color: var(--muted); }
+input[type=range] { accent-color: var(--accent); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; }
+
+/* ── CARD ITEM ── */
+.ci { aspect-ratio: 2/3; border-radius: var(--r); cursor: pointer; position: relative; perspective: 800px; transition: transform .15s; }
+.ci:hover { transform: scale(1.03); }
+.ci-inner { width: 100%; height: 100%; position: relative; transform-style: preserve-3d; transition: transform .5s; border-radius: var(--r); }
+.ci.flip .ci-inner { transform: rotateY(180deg); }
+.ci-face { position: absolute; inset: 0; backface-visibility: hidden; border-radius: var(--r); overflow: hidden; }
+.ci-back { background: linear-gradient(135deg,var(--card-back),var(--accent2)); display: flex; align-items: center; justify-content: center; border: 2px solid rgba(255,255,255,.08); }
+.ci-back::before { content: ''; position: absolute; inset: 8px; border: 1px solid rgba(255,255,255,.15); border-radius: 8px; }
+.ci-back span { font-size: 2.5rem; opacity: .4; }
+.ci-front { transform: rotateY(180deg); border: 2px solid transparent; transition: border-color .2s; }
+.ci-front img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ci.sel .ci-front { border-color: var(--gold); box-shadow: 0 0 20px rgba(245,200,66,.6); }
+.star-btn {
+  position: absolute; bottom: 0; left: 0; right: 0;
+  padding: 10px 6px;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  color: #fff; font-size: .85rem; font-weight: 700; letter-spacing: .03em;
+  text-align: center; cursor: pointer; z-index: 20;
+  opacity: 0; pointer-events: none;
+  transition: opacity .25s, background .2s;
+  border-radius: 0 0 var(--r) var(--r);
+  border: none;
+}
+.ci.flip .star-btn { opacity: 1; pointer-events: auto; }
+.ci.flip .star-btn:hover { background: linear-gradient(135deg, #ff2d50, #7b2fbe); }
+.ci.sel .star-btn { background: var(--gold); color: #000; }
+
+/* ── SESSION (step-by-step) ── */
+#s-session { display: none; flex-direction: column; min-height: 100vh; }
+.sess-layout { flex: 1; display: flex; gap: 0; }
+
+.card-side { width: 220px; flex-shrink: 0; background: var(--surface); border-right: 1px solid #2a2a4a; display: flex; flex-direction: column; align-items: center; padding: 24px 16px; }
+.card-side img { width: 100%; border-radius: var(--r); box-shadow: 0 8px 24px rgba(0,0,0,.4); border: 2px solid var(--gold); }
+.card-side .cname { margin-top: 12px; font-size: .75rem; color: var(--muted); text-align: center; word-break: break-all; }
+
+.q-side { flex: 1; padding: 32px; overflow-y: auto; display: flex; flex-direction: column; }
+
+/* progress */
+.progress-wrap { margin-bottom: 28px; }
+.progress-label { display: flex; justify-content: space-between; font-size: .8rem; color: var(--muted); margin-bottom: 8px; }
+.progress-bar { height: 4px; background: #2a2a4a; border-radius: 2px; }
+.progress-fill { height: 100%; background: linear-gradient(90deg,var(--accent),var(--accent2)); border-radius: 2px; transition: width .4s; }
+
+.q-label { font-size: .75rem; color: var(--accent); text-transform: uppercase; letter-spacing: .08em; font-weight: 600; margin-bottom: 12px; }
+.q-text { font-size: 1.1rem; font-weight: 600; line-height: 1.6; margin-bottom: 10px; white-space: pre-line; }
+.q-hint { font-size: .85rem; color: var(--muted); margin-bottom: 24px; line-height: 1.5; }
+.q-area { width: 100%; background: #111827; border: 1px solid #2a2a4a; border-radius: var(--r); color: var(--text); padding: 14px 16px; font-size: .95rem; resize: vertical; min-height: 120px; outline: none; transition: border-color .2s; font-family: inherit; flex: 1; }
+.q-area:focus { border-color: var(--accent); }
+
+/* radio */
+.radio-group { display: flex; flex-direction: column; gap: 12px; margin-top: 8px; }
+.radio-opt { display: flex; align-items: center; gap: 12px; background: #111827; border: 2px solid #2a2a4a; border-radius: var(--r); padding: 14px 18px; cursor: pointer; transition: border-color .2s, background .2s; font-size: 1rem; }
+.radio-opt:hover { border-color: var(--accent2); }
+.radio-opt.picked { border-color: var(--accent); background: rgba(233,69,96,.1); }
+.radio-opt input { display: none; }
+.radio-dot { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--muted); flex-shrink: 0; transition: background .2s, border-color .2s; }
+.radio-opt.picked .radio-dot { background: var(--accent); border-color: var(--accent); }
+
+.q-nav { margin-top: 24px; display: flex; gap: 12px; }
+
+/* ── DONE ── */
+#s-done { display: none; align-items: center; justify-content: center; min-height: 100vh; padding: 24px; }
+.done-box { background: var(--surface); border-radius: 20px; padding: 48px 40px; max-width: 480px; width: 100%; text-align: center; box-shadow: 0 24px 60px rgba(0,0,0,.5); }
+.done-box .emoji { font-size: 3rem; margin-bottom: 16px; }
+.done-box h2 { font-size: 1.5rem; margin-bottom: 12px; }
+.done-box p { color: var(--muted); line-height: 1.7; font-size: .95rem; margin-bottom: 8px; }
+.contact-block { margin: 28px 0; padding: 20px; background: var(--bg); border-radius: var(--r); text-align: left; }
+.contact-block p { color: var(--text); font-size: .95rem; line-height: 2; }
+.contact-block a { color: var(--accent); text-decoration: none; }
+.sparkle { font-size: 1.3rem; }
+
+/* ── TOAST ── */
+#toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: #2ecc71; color: #fff; padding: 10px 20px; border-radius: 8px; font-weight: 600; z-index: 999; font-size: .9rem; display: none; white-space: nowrap; }
+
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-thumb { background: #2a2a4a; border-radius: 3px; }
+
+@media (max-width: 640px) {
+  .sess-layout { flex-direction: column; }
+  .card-side { width: 100%; flex-direction: row; gap: 16px; padding: 16px; border-right: none; border-bottom: 1px solid #2a2a4a; }
+  .card-side img { width: 70px; height: 105px; }
+  .q-side { padding: 20px; }
+  .box { padding: 32px 24px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ══ START ══ -->
+<div id="s-start">
+  <div class="box">
+    <h1>МАК-Сессия</h1>
+    <p>Метафорические ассоциативные карты.<br>Введите данные клиента и начните.</p>
+    <div class="fg"><label>Имя клиента</label><input id="inp-name" type="text" placeholder="Имя"></div>
+    <div class="fg"><label>Запрос / тема сессии</label><textarea id="inp-goal" placeholder="С чем хочешь поработать?"></textarea></div>
+    <button class="btn" id="btn-go">Выбрать карту →</button>
+  </div>
+</div>
+
+<!-- ══ PICK ══ -->
+<div id="s-pick">
+  <div class="pick-header">
+    <h2>Выберите одну карту</h2>
+    <p>Переверните карты, которые привлекают внимание. Нажмите ★ на карте, чтобы начать с ней сессию.</p>
+  </div>
+  <div class="pick-area">
+    <div class="cbar">
+      <label>Размер:</label>
+      <input type="range" min="80" max="200" value="130" oninput="resizeGrid(this.value)">
+      <button class="btn sm sec" onclick="doShuffle()">🔀 Перемешать</button>
+    </div>
+    <div class="grid" id="grid"></div>
+  </div>
+</div>
+
+<!-- ══ SESSION ══ -->
+<div id="s-session">
+  <div class="sess-layout">
+    <div class="card-side">
+      <img id="sess-img" src="" alt="карта">
+      <div class="card-side .cname" id="sess-cname"></div>
+    </div>
+    <div class="q-side">
+      <div class="progress-wrap">
+        <div class="progress-label">
+          <span id="prog-label">Шаг 1 из 10</span>
+          <span id="prog-pct">0%</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" id="prog-fill" style="width:0%"></div></div>
+      </div>
+      <div class="q-label" id="q-label">Наблюдение</div>
+      <div class="q-text" id="q-text"></div>
+      <div class="q-hint" id="q-hint"></div>
+      <div id="q-input-wrap"></div>
+      <div class="q-nav">
+        <button class="btn sec sm" id="btn-prev" onclick="prevStep()">← Назад</button>
+        <button class="btn sm" id="btn-next" onclick="nextStep()">Далее →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ DONE ══ -->
+<div id="s-done">
+  <div class="done-box">
+    <div class="emoji">✨</div>
+    <h2>Сессия завершена</h2>
+    <p>Спасибо за вашу открытость и честность.<br>Вы сделали важный шаг навстречу себе.</p>
+    <div class="contact-block">
+      <p>✨ Если хочешь глубже разобрать свой запрос,<br>Анжела проводит индивидуальные МАК-сессии.</p>
+      <br>
+      <p>👤 <b>Анжела Цой</b></p>
+      <p>📞 <a href="tel:+996551040832">+996 551 040 832</a></p>
+      <p>📸 Instagram: <a href="https://instagram.com/anjela_tsoy_psy" target="_blank">@anjela_tsoy_psy</a></p>
+      <p>💬 Telegram: <a href="https://t.me/anjela_tsoy" target="_blank">@anjela_tsoy</a></p>
+    </div>
+    <button class="btn" onclick="restart()">Начать новую сессию</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ── QUESTIONS ──
+const STEPS = [
+  {
+    key: 'observation',
+    label: 'Первое впечатление',
+    text: 'Сделай паузу и внимательно рассмотри карту 20–30 секунд.',
+    hint: 'Опиши как можно подробнее:\n• что ты видишь (детали, цвета, образы)\n• какие мысли и чувства появляются\n\nПиши свободно — здесь нет правильных или неправильных ответов.',
+    type: 'textarea'
+  },
+  { key: 'q1', label: 'Вопрос 1', text: 'Что ты первым заметил(а) на карте?', type: 'textarea' },
+  { key: 'q2', label: 'Вопрос 2', text: 'Какие эмоции вызывает эта карта?', type: 'textarea' },
+  { key: 'q3', label: 'Вопрос 3', text: 'Есть ли на карте персонаж? Кто он для тебя?', type: 'textarea' },
+  { key: 'q4', label: 'Вопрос 4', text: 'Что на карте похоже на твою ситуацию?', type: 'textarea' },
+  { key: 'q5', label: 'Вопрос 5', text: 'Где на карте ты, если представить себя внутри?', type: 'textarea' },
+  { key: 'q6', label: 'Вопрос 6', text: 'Чего не хватает на карте?', type: 'textarea' },
+  { key: 'q7', label: 'Вопрос 7', text: 'Что бы ты хотел(а) изменить на карте?', type: 'textarea' },
+  { key: 'q8', label: 'Вопрос 8', text: 'Какое главное осознание у тебя сейчас?', type: 'textarea' },
+  {
+    key: 'final',
+    label: 'Завершение',
+    text: 'Удалось ли тебе найти ответ или направление для своего запроса?',
+    type: 'radio',
+    options: ['Да', 'Частично', 'Нет']
+  }
+];
+
+let allCards = [];
+let selectedCard = null;
+let sessionInfo = {};
+let answers = {};
+let step = 0;
+
+// ── SCREENS ──
+function show(id) {
+  document.querySelectorAll('#s-start,#s-pick,#s-session,#s-done').forEach(el => {
+    el.style.display = 'none';
+  });
+  const t = document.getElementById(id);
+  if (id === 's-start' || id === 's-done') t.style.display = 'flex';
+  else t.style.display = 'flex';
+  t.style.flexDirection = (id === 's-pick' || id === 's-session') ? 'column' : '';
+}
+
+// ── LOAD CARDS ──
+async function loadCards() {
+  const r = await fetch('/api/cards');
+  allCards = await r.json();
+}
+
+// ── START ──
+document.getElementById('btn-go').addEventListener('click', async function() {
+  sessionInfo = {
+    name: document.getElementById('inp-name').value.trim() || 'Клиент',
+    goal: document.getElementById('inp-goal').value.trim(),
+    date: new Date().toLocaleString('ru')
+  };
+  if (!allCards.length) await loadCards();
+  renderGrid(shuffled([...allCards]));
+  show('s-pick');
+});
+
+// ── GRID ──
+function renderGrid(cards) {
+  const g = document.getElementById('grid');
+  g.innerHTML = '';
+  cards.forEach(fn => {
+    const ci = document.createElement('div');
+    ci.className = 'ci';
+    ci.dataset.fn = fn;
+    ci.innerHTML =
+      '<div class="ci-inner">' +
+        '<div class="ci-face ci-back"><span>✦</span></div>' +
+        '<div class="ci-face ci-front"><img src="/cards/' + encodeURIComponent(fn) + '" loading="lazy"></div>' +
+      '</div>' +
+      '<div class="star-btn">★ Выбрать эту карту</div>';
+
+    ci.querySelector('.star-btn').addEventListener('click', function(e) {
+      e.stopPropagation();
+      if (!ci.classList.contains('flip')) {
+        ci.classList.add('flip');
+        setTimeout(() => startSessionWith(fn), 600);
+      } else {
+        startSessionWith(fn);
+      }
+    });
+    ci.addEventListener('click', function() {
+      ci.classList.toggle('flip');
+    });
+    g.appendChild(ci);
+  });
+}
+
+function shuffled(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function doShuffle() { renderGrid(shuffled([...allCards])); }
+function resizeGrid(v) {
+  document.getElementById('grid').style.gridTemplateColumns = 'repeat(auto-fill, minmax(' + v + 'px, 1fr))';
+}
+
+// ── START SESSION WITH CARD ──
+function startSessionWith(fn) {
+  selectedCard = fn;
+  answers = {};
+  step = 0;
+  document.getElementById('sess-img').src = '/cards/' + encodeURIComponent(fn);
+  document.getElementById('sess-cname').textContent = fn;
+  show('s-session');
+  renderStep();
+}
+
+// ── RENDER STEP ──
+function renderStep() {
+  const s = STEPS[step];
+  const total = STEPS.length;
+  const pct = Math.round((step / total) * 100);
+
+  document.getElementById('prog-label').textContent = 'Шаг ' + (step + 1) + ' из ' + total;
+  document.getElementById('prog-pct').textContent = pct + '%';
+  document.getElementById('prog-fill').style.width = pct + '%';
+  document.getElementById('q-label').textContent = s.label;
+  document.getElementById('q-text').textContent = s.text;
+  document.getElementById('q-hint').textContent = s.hint || '';
+
+  const wrap = document.getElementById('q-input-wrap');
+  wrap.innerHTML = '';
+
+  if (s.type === 'textarea') {
+    const ta = document.createElement('textarea');
+    ta.className = 'q-area';
+    ta.placeholder = 'Напишите здесь...';
+    ta.value = answers[s.key] || '';
+    ta.addEventListener('input', () => { answers[s.key] = ta.value; });
+    wrap.appendChild(ta);
+    setTimeout(() => ta.focus(), 100);
+  } else if (s.type === 'radio') {
+    const rg = document.createElement('div');
+    rg.className = 'radio-group';
+    s.options.forEach(opt => {
+      const label = document.createElement('label');
+      label.className = 'radio-opt' + (answers[s.key] === opt ? ' picked' : '');
+      label.innerHTML = '<input type="radio" name="final" value="' + opt + '">' +
+        '<div class="radio-dot"></div><span>' + opt + '</span>';
+      label.addEventListener('click', () => {
+        answers[s.key] = opt;
+        rg.querySelectorAll('.radio-opt').forEach(l => l.classList.remove('picked'));
+        label.classList.add('picked');
+      });
+      rg.appendChild(label);
+    });
+    wrap.appendChild(rg);
+  }
+
+  document.getElementById('btn-prev').style.display = step === 0 ? 'none' : '';
+  document.getElementById('btn-next').textContent = step === STEPS.length - 1 ? 'Завершить ✓' : 'Далее →';
+}
+
+// ── NAV ──
+function prevStep() {
+  if (step > 0) { step--; renderStep(); }
+}
+
+async function nextStep() {
+  const s = STEPS[step];
+  // save current answer
+  if (s.type === 'textarea') {
+    const ta = document.querySelector('#q-input-wrap textarea');
+    if (ta) answers[s.key] = ta.value;
+  }
+  if (step < STEPS.length - 1) {
+    step++;
+    renderStep();
+  } else {
+    await finishSession();
+  }
+}
+
+// ── FINISH ──
+async function finishSession() {
+  const data = {
+    name: sessionInfo.name,
+    goal: sessionInfo.goal,
+    date: sessionInfo.date,
+    card: selectedCard,
+    answers: answers
+  };
+  try {
+    const r = await fetch('/api/session/save', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+    const res = await r.json();
+    if (res.telegram) toast('Результаты отправлены в Telegram ✓');
+  } catch(e) {}
+  show('s-done');
+}
+
+function restart() {
+  selectedCard = null;
+  answers = {};
+  step = 0;
+  sessionInfo = {};
+  document.getElementById('inp-name').value = '';
+  document.getElementById('inp-goal').value = '';
+  show('s-start');
+}
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.display = 'block';
+  setTimeout(() => { t.style.display = 'none'; }, 3000);
+}
+
+loadCards();
+</script>
+</body>
+</html>
